@@ -17,6 +17,8 @@ spec:
     metadata:
       labels:
         app: support-desk
+      annotations:
+        homelab.example.com/gitops-test: "first-sync"
     spec:
       automountServiceAccountToken: false
       imagePullSecrets:
