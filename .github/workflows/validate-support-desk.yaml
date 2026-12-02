@@ -1,5 +1,4 @@
-
-name: Validate Support Desk Manifests
+name: Validate Kubernetes Manifests
 
 on:
   pull_request:
@@ -47,16 +46,42 @@ jobs:
           tar -xzf /tmp/kubeconform.tar.gz -C /tmp
           sudo install /tmp/kubeconform /usr/local/bin/kubeconform
 
-      - name: Render manifests with Kustomize
+      - name: Render and validate all applications
+        shell: bash
         run: |
-          kustomize build apps/support-desk \
-            > /tmp/support-desk-rendered.yaml
+          set -euo pipefail
 
-      - name: Validate Kubernetes schemas
-        run: |
-          kubeconform \
-            -strict \
-            -summary \
-            -kubernetes-version 1.37.0 \
-            /tmp/support-desk-rendered.yaml
+          app_count=0
 
+          for kustomization in apps/*/kustomization.yaml; do
+            if [[ ! -f "$kustomization" ]]; then
+              continue
+            fi
+
+            app_dir="${kustomization%/kustomization.yaml}"
+            app_name="${app_dir##*/}"
+            rendered_file="/tmp/${app_name}-rendered.yaml"
+
+            echo ""
+            echo "========== Building ${app_name} =========="
+
+            kustomize build "$app_dir" > "$rendered_file"
+
+            echo "========== Validating ${app_name} =========="
+
+            kubeconform \
+              -strict \
+              -summary \
+              -kubernetes-version 1.37.0 \
+              "$rendered_file"
+
+            app_count=$((app_count + 1))
+          done
+
+          if [[ "$app_count" -eq 0 ]]; then
+            echo "ERROR: No application Kustomize files found."
+            exit 1
+          fi
+
+          echo ""
+          echo "Successfully validated ${app_count} application(s)."
