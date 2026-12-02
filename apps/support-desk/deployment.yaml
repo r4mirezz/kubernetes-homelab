@@ -4,7 +4,7 @@ metadata:
   name: support-desk
   namespace: training
 spec:
-  replicas: 1
+  replicas: "one"
   strategy:
     type: RollingUpdate
     rollingUpdate:
