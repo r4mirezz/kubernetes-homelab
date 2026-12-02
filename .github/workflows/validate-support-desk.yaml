@@ -3,17 +3,28 @@ name: Validate Support Desk Manifests
 
 on:
   pull_request:
-    paths:
-      - "apps/support-desk/**"
-      - ".github/workflows/validate-support-desk.yaml"
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+
+  push:
+    branches:
+      - main
+
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: support-desk-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
-    name: Kustomize and Kubernetes schema validation
+    name: Validate Support Desk Manifests
     runs-on: ubuntu-latest
 
     steps:
